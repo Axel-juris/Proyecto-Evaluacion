@@ -54,6 +54,12 @@ fun colorExito(): Color = elegir(ExitoClaro, ExitoOscuro)
 @Composable
 fun colorAdvertencia(): Color = elegir(AdvertenciaClaro, AdvertenciaOscuro)
 
+// Fondo del panel destacado de inicio y el color del texto que va encima
+@Composable
+fun colorHero(): Color = elegir(HeroClaro, HeroOscuro)
+
+val ColorSobreHero = Color(0xFFFFFFFF)
+
 // El color de error sale del tema: MaterialTheme.colorScheme.error
 
 fun textoEstado(estado: String): String = when (estado) {

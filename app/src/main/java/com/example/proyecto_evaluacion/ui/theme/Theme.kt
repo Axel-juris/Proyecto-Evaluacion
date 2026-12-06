@@ -1,10 +1,13 @@
 package com.example.proyecto_evaluacion.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 
 private val EsquemaOscuro = darkColorScheme(
     primary = PrimarioOscuro,
@@ -29,7 +32,13 @@ private val EsquemaOscuro = darkColorScheme(
     onSurface = SobreFondoOscuro,
     surfaceVariant = SuperficieVariantOscuro,
     onSurfaceVariant = SobreSuperficieVariantOscuro,
-    outline = BordeOscuro
+    outline = BordeOscuro,
+    outlineVariant = BordeSuaveOscuro,
+    surfaceContainerLowest = SuperficieMasBajaOscuro,
+    surfaceContainerLow = SuperficieBajaOscuro,
+    surfaceContainer = SuperficieContenedorOscuro,
+    surfaceContainerHigh = SuperficieAltaOscuro,
+    surfaceContainerHighest = SuperficieMasAltaOscuro
 )
 
 private val EsquemaClaro = lightColorScheme(
@@ -55,7 +64,22 @@ private val EsquemaClaro = lightColorScheme(
     onSurface = SobreFondoClaro,
     surfaceVariant = SuperficieVariantClaro,
     onSurfaceVariant = SobreSuperficieVariantClaro,
-    outline = BordeClaro
+    outline = BordeClaro,
+    outlineVariant = BordeSuaveClaro,
+    surfaceContainerLowest = SuperficieMasBajaClaro,
+    surfaceContainerLow = SuperficieBajaClaro,
+    surfaceContainer = SuperficieContenedorClaro,
+    surfaceContainerHigh = SuperficieAltaClaro,
+    surfaceContainerHighest = SuperficieMasAltaClaro
+)
+
+// Esquinas redondeadas con jerarquía: más grandes mientras más grande es el elemento
+private val Formas = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
@@ -67,6 +91,7 @@ fun ProyectoEvaluacionTheme(
     MaterialTheme(
         colorScheme = if (darkTheme) EsquemaOscuro else EsquemaClaro,
         typography = Typography,
+        shapes = Formas,
         content = content
     )
 }

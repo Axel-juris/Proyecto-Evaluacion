@@ -18,7 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.example.proyecto_evaluacion.components.BotonAnimado
+import androidx.compose.ui.graphics.vector.ImageVector
 @Composable
 fun SelectorDesplegable(
     label: String,
@@ -26,7 +26,8 @@ fun SelectorDesplegable(
     opciones: List<String>,
     onSeleccionar: (Int) -> Unit,
     error: String?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null
 ) {
     var expandido by remember { mutableStateOf(false) }
 
@@ -38,6 +39,11 @@ fun SelectorDesplegable(
             label = { Text(label) },
             isError = error != null,
             supportingText = { error?.let { Text(it) } },
+            shape = MaterialTheme.shapes.medium,
+            colors = coloresCampo(),
+            leadingIcon = leadingIcon?.let {
+                { Icon(imageVector = it, contentDescription = null) }
+            },
             trailingIcon = {
                 if (error != null) {
                     Icon(

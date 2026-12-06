@@ -8,8 +8,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,16 +23,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.roundToInt
 import com.example.proyecto_evaluacion.components.AparecerEscalonado
+import com.example.proyecto_evaluacion.components.BannerMensaje
 import com.example.proyecto_evaluacion.components.BotonAnimado
 import com.example.proyecto_evaluacion.components.CampoValidado
+import com.example.proyecto_evaluacion.components.Tarjeta
+import com.example.proyecto_evaluacion.components.TipoMensaje
 import com.example.proyecto_evaluacion.viewmodel.LoginViewModel
+
+// Cuentas de prueba que ya mostraba la pantalla; ahora se pueden tocar para rellenar el formulario
+private val CUENTAS_PRUEBA = listOf(
+    "Supervisor" to "supervisor@duoc.cl",
+    "Ana" to "ana@duoc.cl",
+    "Bruno" to "bruno@duoc.cl",
+    "Carla" to "carla@duoc.cl"
+)
+private const val CLAVE_PRUEBA = "clave123"
 
 @Composable
 fun LoginScreen(
@@ -52,28 +69,61 @@ fun LoginScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+            .verticalScroll(rememberScrollState())
+            .systemBarsPadding()
+            .imePadding()
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
         AparecerEscalonado(indice = 0) {
-            Column {
-                Text("Radar de Eventos", style = MaterialTheme.typography.headlineMedium)
-                Text("Inicia sesión para continuar")
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(76.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Event,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(40.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Radar de Eventos",
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Inicia sesión para continuar",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
             }
         }
 
         AparecerEscalonado(indice = 1) {
-            Column(
+            Tarjeta(
                 modifier = Modifier.offset { IntOffset(desplazamiento.value.roundToInt(), 0) },
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                padding = 20.dp,
+                espaciado = 12.dp
             ) {
                 CampoValidado(
                     label = "Correo",
                     value = uiState.correo,
                     onValueChange = { viewModel.cambiarCorreo(it) },
                     error = uiState.errorCorreo,
-                    keyboardType = KeyboardType.Email
+                    keyboardType = KeyboardType.Email,
+                    leadingIcon = Icons.Default.Email
                 )
 
                 CampoValidado(
@@ -81,42 +131,63 @@ fun LoginScreen(
                     value = uiState.clave,
                     onValueChange = { viewModel.cambiarClave(it) },
                     error = uiState.errorClave,
-                    visualTransformation = PasswordVisualTransformation()
+                    leadingIcon = Icons.Default.Lock,
+                    esClave = true
+                )
+
+                AnimatedVisibility(
+                    visible = uiState.errorLogin != null,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    BannerMensaje(
+                        texto = uiState.errorLogin ?: "",
+                        tipo = TipoMensaje.ERROR
+                    )
+                }
+
+                BotonAnimado(
+                    texto = "Ingresar",
+                    onClick = { viewModel.ingresar(onLoginExitoso) },
+                    cargando = uiState.cargando,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
 
-        AnimatedVisibility(
-            visible = uiState.errorLogin != null,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        AparecerEscalonado(indice = 2) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Warning,
-                    contentDescription = "Error de acceso",
-                    tint = MaterialTheme.colorScheme.error
-                )
                 Text(
-                    text = uiState.errorLogin ?: "",
-                    color = MaterialTheme.colorScheme.error
+                    text = "Cuentas de prueba (clave: $CLAVE_PRUEBA). Toca una para rellenar.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                CUENTAS_PRUEBA.chunked(2).forEach { fila ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        fila.forEach { (nombre, correo) ->
+                            AssistChip(
+                                onClick = {
+                                    viewModel.cambiarCorreo(correo)
+                                    viewModel.cambiarClave(CLAVE_PRUEBA)
+                                },
+                                label = { Text(nombre) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Person,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(AssistChipDefaults.IconSize)
+                                    )
+                                },
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
             }
         }
-
-        BotonAnimado(
-            texto = "Ingresar",
-            onClick = { viewModel.ingresar(onLoginExitoso) },
-            cargando = uiState.cargando,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Text(
-            text = "Cuentas de prueba (clave: clave123): supervisor@duoc.cl, ana@duoc.cl, bruno@duoc.cl, carla@duoc.cl",
-            style = MaterialTheme.typography.bodySmall
-        )
     }
 }

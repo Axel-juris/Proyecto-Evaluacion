@@ -8,12 +8,12 @@ import java.util.concurrent.TimeUnit
 object RetrofitClient {
     //levantamiento
    // $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-    //Test-Path $adb
-    //& $adb devices
-    // $adb reverse tcp:8081 tcp:8081
-    //& $adb reverse tcp:8082 tcp:8082
-    //& $adb reverse --list
-    //& $adb install -r release\RadarEventos-v1.0-build1.apk
+    // Test-Path $adb
+    // & $adb devices
+    // & $adb reverse tcp:8081 tcp:8081
+    // & $adb reverse tcp:8082 tcp:8082
+    // & $adb reverse --list
+    // & $adb install -r release\RadarEventos-v1.0-build1.apk
 
     //test
   //  .\gradlew.bat :app:koverHtmlReportDebug

@@ -1,26 +1,63 @@
 package com.example.proyecto_evaluacion.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.proyecto_evaluacion.components.AparecerEscalonado
+import com.example.proyecto_evaluacion.components.BannerMensaje
 import com.example.proyecto_evaluacion.components.BotonAnimado
+import com.example.proyecto_evaluacion.components.EncabezadoSeccion
+import com.example.proyecto_evaluacion.components.EstadoVacio
+import com.example.proyecto_evaluacion.components.IconoBurbuja
 import com.example.proyecto_evaluacion.components.PantallaConBarra
-import com.example.proyecto_evaluacion.components.clickableAnimado
+import com.example.proyecto_evaluacion.components.Tarjeta
+import com.example.proyecto_evaluacion.components.TipoMensaje
 import com.example.proyecto_evaluacion.components.contadorAnimado
 import com.example.proyecto_evaluacion.data.SessionManager
 import com.example.proyecto_evaluacion.fechas.FeriadosHelper
+import com.example.proyecto_evaluacion.ui.theme.ColorSobreHero
+import com.example.proyecto_evaluacion.ui.theme.colorAdvertencia
+import com.example.proyecto_evaluacion.ui.theme.colorHero
 import com.example.proyecto_evaluacion.viewmodel.DashboardViewModel
 import com.example.proyecto_evaluacion.viewmodel.FeriadosUiState
 import com.example.proyecto_evaluacion.viewmodel.ItemDashboard
+
+private val MESES = listOf(
+    "ene", "feb", "mar", "abr", "may", "jun",
+    "jul", "ago", "sep", "oct", "nov", "dic"
+)
 
 @Composable
 fun InicioScreen(
@@ -38,36 +75,108 @@ fun InicioScreen(
     val feriados by viewModel.feriados.collectAsStateWithLifecycle()
     val esSupervisor = usuario?.rol == "SUPERVISOR"
 
-    PantallaConBarra(titulo = "Radar de Eventos") { innerPadding ->
+    PantallaConBarra(
+        titulo = "Radar de Eventos",
+        acciones = {
+            IconButton(onClick = onCerrarSesion) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                    contentDescription = "Cerrar sesión"
+                )
+            }
+        }
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
             AparecerEscalonado(indice = 0) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (esSupervisor) {
-                            MaterialTheme.colorScheme.tertiaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.primaryContainer
-                        }
+                PanelBienvenida(
+                    nombre = usuario?.nombre ?: "invitado",
+                    esSupervisor = esSupervisor,
+                    cargando = uiState.cargando,
+                    activas = uiState.totalActivas,
+                    atrasadas = uiState.atrasadas.size,
+                    proximos = uiState.proximos.size,
+                    sinAsignar = uiState.totalSinAsignar
+                )
+            }
+
+            AparecerEscalonado(indice = 1) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BotonAnimado(
+                        texto = if (esSupervisor) "Ver todas las oportunidades" else "Mis oportunidades",
+                        onClick = onIrALista,
+                        icono = Icons.AutoMirrored.Filled.List,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Hola, ${usuario?.nombre ?: "invitado"}",
-                            style = MaterialTheme.typography.headlineSmall
+
+                    Text(
+                        text = "Crear nuevo",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AccionRapida(
+                            icono = Icons.Default.Event,
+                            texto = "Oportunidad",
+                            descripcion = "Nueva oportunidad",
+                            onClick = onIrAOportunidad,
+                            modifier = Modifier.weight(1f)
                         )
-                        Text(
-                            text = if (esSupervisor) "Supervisor Comercial" else "Ejecutivo Comercial",
-                            style = MaterialTheme.typography.bodyMedium
+                        AccionRapida(
+                            icono = Icons.Default.Business,
+                            texto = "Organización",
+                            descripcion = "Nueva organización",
+                            onClick = onIrAOrganizacion,
+                            modifier = Modifier.weight(1f)
                         )
+                        AccionRapida(
+                            icono = Icons.Default.PersonAdd,
+                            texto = "Contacto",
+                            descripcion = "Nuevo contacto",
+                            onClick = onIrAContacto,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    if (esSupervisor) {
+                        Tarjeta(
+                            onClick = onIrAPanel,
+                            padding = 14.dp
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                IconoBurbuja(
+                                    icono = Icons.Default.AdminPanelSettings,
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                    tamano = 40.dp
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Panel del supervisor",
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    Text(
+                                        text = "Carga del equipo y asignaciones",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -80,142 +189,157 @@ fun InicioScreen(
                     CircularProgressIndicator()
                 }
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Contador("Activas", uiState.totalActivas, Modifier.weight(1f))
-                    Contador(
-                        titulo = "Atrasadas",
-                        valor = uiState.atrasadas.size,
-                        modifier = Modifier.weight(1f),
-                        destacar = uiState.atrasadas.isNotEmpty()
-                    )
-                    Contador("Próximos", uiState.proximos.size, Modifier.weight(1f))
-                }
-
-                if (esSupervisor) {
-                    Text(
-                        text = "Oportunidades sin asignar: ${uiState.totalSinAsignar}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-
-                SeccionDashboard(
-                    indice = 1,
-                    titulo = "Gestiones atrasadas",
-                    vacio = "No hay gestiones atrasadas.",
-                    items = uiState.atrasadas,
-                    onAbrir = onAbrirDetalle
-                )
                 SeccionDashboard(
                     indice = 2,
-                    titulo = "Eventos próximos (14 días)",
-                    vacio = "No hay eventos en los próximos 14 días.",
-                    items = uiState.proximos,
-                    onAbrir = onAbrirDetalle
+                    titulo = "Gestiones atrasadas",
+                    icono = Icons.Default.Warning,
+                    color = MaterialTheme.colorScheme.error,
+                    vacio = "No hay gestiones atrasadas.",
+                    items = uiState.atrasadas,
+                    onAbrir = onAbrirDetalle,
+                    onVerMas = onIrALista
                 )
                 SeccionDashboard(
                     indice = 3,
-                    titulo = "Seguimientos pendientes",
-                    vacio = "No hay seguimientos pendientes.",
-                    items = uiState.pendientes,
-                    onAbrir = onAbrirDetalle
+                    titulo = "Eventos próximos (14 días)",
+                    icono = Icons.Default.CalendarMonth,
+                    color = MaterialTheme.colorScheme.primary,
+                    vacio = "No hay eventos en los próximos 14 días.",
+                    items = uiState.proximos,
+                    onAbrir = onAbrirDetalle,
+                    onVerMas = onIrALista
                 )
                 SeccionDashboard(
                     indice = 4,
+                    titulo = "Seguimientos pendientes",
+                    icono = Icons.Default.Schedule,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    vacio = "No hay seguimientos pendientes.",
+                    items = uiState.pendientes,
+                    onAbrir = onAbrirDetalle,
+                    onVerMas = onIrALista
+                )
+                SeccionDashboard(
+                    indice = 5,
                     titulo = "Oportunidades sin gestión",
+                    icono = Icons.Default.Inbox,
+                    color = colorAdvertencia(),
                     vacio = "Todas las oportunidades activas tienen gestiones.",
                     items = uiState.sinGestion,
-                    onAbrir = onAbrirDetalle
+                    onAbrir = onAbrirDetalle,
+                    onVerMas = onIrALista
                 )
             }
 
             SeccionFeriados(feriados)
 
-            HorizontalDivider()
-
-            Text(text = "Acciones", style = MaterialTheme.typography.titleMedium)
-
-            BotonAnimado(
-                texto = if (esSupervisor) "Ver todas las oportunidades" else "Mis oportunidades",
-                onClick = onIrALista,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (esSupervisor) {
-                BotonAnimado(
-                    texto = "Panel del supervisor",
-                    onClick = onIrAPanel,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            BotonAnimado(
-                texto = "Nueva oportunidad",
-                onClick = onIrAOportunidad,
-                modifier = Modifier.fillMaxWidth()
-            )
-            BotonAnimado(
-                texto = "Nueva organización",
-                onClick = onIrAOrganizacion,
-                modifier = Modifier.fillMaxWidth()
-            )
-            BotonAnimado(
-                texto = "Nuevo contacto",
-                onClick = onIrAContacto,
-                modifier = Modifier.fillMaxWidth()
-            )
-            BotonAnimado(
-                texto = "Cerrar sesión",
-                onClick = onCerrarSesion,
-                contorno = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
 
+/** Panel destacado: saludo, rol y las tres cifras que más importan del día. */
 @Composable
-private fun SeccionFeriados(estado: FeriadosUiState) {
-    // Copia local: así Kotlin puede confirmar que no es nula dentro del when
-    val error = estado.error
+private fun PanelBienvenida(
+    nombre: String,
+    esSupervisor: Boolean,
+    cargando: Boolean,
+    activas: Int,
+    atrasadas: Int,
+    proximos: Int,
+    sinAsignar: Int
+) {
+    val sobreHero = ColorSobreHero
+    val aviso = Color(0xFFFFB4AB)
 
-    AparecerEscalonado(indice = 5) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text = "Próximos feriados en Chile", style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = "Útil para evitar agendar eventos en días no hábiles.",
-                style = MaterialTheme.typography.bodySmall
-            )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = colorHero()
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(sobreHero.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = nombre.firstOrNull()?.uppercase() ?: "?",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = sobreHero
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Hola, $nombre",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = sobreHero,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (esSupervisor) "Supervisor Comercial" else "Ejecutivo Comercial",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = sobreHero.copy(alpha = 0.75f)
+                    )
+                }
+            }
 
-            when {
-                estado.cargando -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-
-                error != null -> Text(
-                    text = error,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
+            if (cargando) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = sobreHero,
+                    trackColor = sobreHero.copy(alpha = 0.2f)
                 )
+            } else {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = sobreHero.copy(alpha = 0.09f)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Cifra("Activas", activas, sobreHero, Modifier.weight(1f))
+                        SeparadorVertical()
+                        Cifra(
+                            titulo = "Atrasadas",
+                            valor = atrasadas,
+                            color = if (atrasadas > 0) aviso else sobreHero,
+                            modifier = Modifier.weight(1f)
+                        )
+                        SeparadorVertical()
+                        Cifra("Próximos", proximos, sobreHero, Modifier.weight(1f))
+                    }
+                }
 
-                estado.feriados.isEmpty() -> Text(
-                    text = "No hay feriados próximos.",
-                    style = MaterialTheme.typography.bodySmall
-                )
-
-                else -> estado.feriados.forEach { feriado ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = feriado.localName,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                text = FeriadosHelper.formatear(feriado.date),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
+                if (esSupervisor) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Inbox,
+                            contentDescription = null,
+                            tint = sobreHero.copy(alpha = 0.75f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Oportunidades sin asignar: $sinAsignar",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = sobreHero.copy(alpha = 0.9f)
+                        )
                     }
                 }
             }
@@ -224,29 +348,68 @@ private fun SeccionFeriados(estado: FeriadosUiState) {
 }
 
 @Composable
-private fun Contador(
+private fun SeparadorVertical() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(36.dp)
+            .background(ColorSobreHero.copy(alpha = 0.18f))
+    )
+}
+
+@Composable
+private fun Cifra(
     titulo: String,
     valor: Int,
-    modifier: Modifier = Modifier,
-    destacar: Boolean = false
+    color: Color,
+    modifier: Modifier = Modifier
 ) {
-    Card(modifier = modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = contadorAnimado(valor).toString(),
+            style = MaterialTheme.typography.headlineMedium,
+            color = color
+        )
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.labelMedium,
+            color = ColorSobreHero.copy(alpha = 0.75f)
+        )
+    }
+}
+
+@Composable
+private fun AccionRapida(
+    icono: ImageVector,
+    texto: String,
+    descripcion: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Tarjeta(
+        onClick = onClick,
+        modifier = modifier,
+        padding = 12.dp
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .semantics { contentDescription = descripcion },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            IconoBurbuja(icono = icono, tamano = 40.dp)
             Text(
-                text = contadorAnimado(valor).toString(),
-                style = MaterialTheme.typography.headlineMedium,
-                color = if (destacar) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                }
+                text = texto,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            Text(text = titulo, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -255,37 +418,150 @@ private fun Contador(
 private fun SeccionDashboard(
     indice: Int,
     titulo: String,
+    icono: ImageVector,
+    color: Color,
     vacio: String,
     items: List<ItemDashboard>,
-    onAbrir: (Int) -> Unit
+    onAbrir: (Int) -> Unit,
+    onVerMas: () -> Unit
 ) {
     AparecerEscalonado(indice = indice) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(text = titulo, style = MaterialTheme.typography.titleMedium)
+        Tarjeta(
+            acento = if (items.isNotEmpty()) color else null,
+            espaciado = 12.dp
+        ) {
+            EncabezadoSeccion(
+                titulo = titulo,
+                icono = icono,
+                color = color,
+                cantidad = items.size
+            )
 
             if (items.isEmpty()) {
-                Text(text = vacio, style = MaterialTheme.typography.bodySmall)
+                EstadoVacio(texto = vacio)
             } else {
-                items.take(5).forEach { item ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickableAnimado { onAbrir(item.oportunidadId) }
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(text = item.titulo, style = MaterialTheme.typography.titleSmall)
-                            Text(text = item.organizacion, style = MaterialTheme.typography.bodyMedium)
-                            Text(text = item.detalle, style = MaterialTheme.typography.bodySmall)
-                        }
+                items.take(5).forEachIndexed { posicion, item ->
+                    if (posicion > 0) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
+                    FilaItem(item = item, onAbrir = onAbrir)
                 }
                 if (items.size > 5) {
-                    Text(
-                        text = "y ${items.size - 5} más en la lista de oportunidades",
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    TextButton(
+                        onClick = onVerMas,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("y ${items.size - 5} más en la lista de oportunidades")
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FilaItem(item: ItemDashboard, onAbrir: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable { onAbrir(item.oportunidadId) }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(text = item.titulo, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = item.organizacion,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = item.detalle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = "Abrir",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun SeccionFeriados(estado: FeriadosUiState) {
+    // Copia local: así Kotlin puede confirmar que no es nula dentro del when
+    val error = estado.error
+
+    AparecerEscalonado(indice = 6) {
+        Tarjeta(espaciado = 12.dp) {
+            EncabezadoSeccion(
+                titulo = "Próximos feriados en Chile",
+                subtitulo = "Útil para evitar agendar eventos en días no hábiles.",
+                icono = Icons.Default.EventAvailable,
+                color = MaterialTheme.colorScheme.secondary
+            )
+
+            when {
+                estado.cargando -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+
+                error != null -> BannerMensaje(texto = error, tipo = TipoMensaje.ERROR)
+
+                estado.feriados.isEmpty() -> EstadoVacio(texto = "No hay feriados próximos.")
+
+                else -> estado.feriados.forEach { feriado ->
+                    FilaFeriado(nombre = feriado.localName, fechaIso = feriado.date)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilaFeriado(nombre: String, fechaIso: String) {
+    val partes = fechaIso.split("-")
+    val dia = partes.getOrNull(2)?.toIntOrNull()?.toString() ?: "–"
+    val mes = partes.getOrNull(1)?.toIntOrNull()?.let { MESES.getOrNull(it - 1) } ?: ""
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(52.dp)
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = dia,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = mes,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = nombre, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = FeriadosHelper.formatear(fechaIso),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

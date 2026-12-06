@@ -13,18 +13,26 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -34,12 +42,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.example.proyecto_evaluacion.ui.theme.colorExito
 import kotlinx.coroutines.delay
-import com.example.proyecto_evaluacion.components.BotonAnimado
 /**
  * Animaciones reutilizables de la app. Se concentran aquí para que todas las pantallas
  * respondan igual: retroalimentación al tocar, entrada escalonada y estados de botón.
@@ -141,6 +150,7 @@ private enum class EstadoBoton { NORMAL, CARGANDO, EXITO }
  * Botón con animación de presión y transición entre su texto, un indicador de carga y
  * una marca de éxito (el fondo pasa suavemente al color de éxito).
  * Mientras [cargando] es true el botón queda deshabilitado.
+ * [icono] es opcional y se dibuja antes del texto.
  */
 @Composable
 fun BotonAnimado(
@@ -150,7 +160,8 @@ fun BotonAnimado(
     cargando: Boolean = false,
     exito: Boolean = false,
     habilitado: Boolean = true,
-    contorno: Boolean = false
+    contorno: Boolean = false,
+    icono: ImageVector? = null
 ) {
     val interaccion = remember { MutableInteractionSource() }
     val estado = when {
@@ -169,26 +180,46 @@ fun BotonAnimado(
             label = "contenidoBoton"
         ) { actual ->
             when (actual) {
+                // El indicador usa el color del contenido del botón; con el color por defecto
+                // quedaba turquesa sobre turquesa y no se veía
                 EstadoBoton.CARGANDO -> CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    strokeWidth = 2.dp
+                    modifier = Modifier.size(22.dp),
+                    strokeWidth = 2.5.dp,
+                    color = LocalContentColor.current
                 )
                 EstadoBoton.EXITO -> Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = "Guardado"
                 )
-                EstadoBoton.NORMAL -> Text(texto)
+                EstadoBoton.NORMAL -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    if (icono != null) {
+                        Icon(
+                            imageVector = icono,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(text = texto, style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }
 
-    val botonModifier = modifier.escalaAlPresionar(interaccion)
+    val botonModifier = modifier
+        .heightIn(min = 52.dp)
+        .escalaAlPresionar(interaccion)
 
     if (contorno) {
         OutlinedButton(
             onClick = onClick,
             enabled = habilitado && !cargando,
             interactionSource = interaccion,
+            shape = MaterialTheme.shapes.medium,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
             modifier = botonModifier
         ) { contenido() }
     } else {
@@ -205,6 +236,7 @@ fun BotonAnimado(
             onClick = onClick,
             enabled = habilitado && !cargando,
             interactionSource = interaccion,
+            shape = MaterialTheme.shapes.medium,
             colors = ButtonDefaults.buttonColors(
                 containerColor = fondo,
                 disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),

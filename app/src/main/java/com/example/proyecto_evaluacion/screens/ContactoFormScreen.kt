@@ -8,6 +8,18 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,12 +31,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.proyecto_evaluacion.components.BannerMensaje
 import com.example.proyecto_evaluacion.components.BotonAnimado
 import com.example.proyecto_evaluacion.components.CampoValidado
+import com.example.proyecto_evaluacion.components.EncabezadoSeccion
+import com.example.proyecto_evaluacion.components.EstadoVacio
+import com.example.proyecto_evaluacion.components.FilaIcono
+import com.example.proyecto_evaluacion.components.IconoBurbuja
+import com.example.proyecto_evaluacion.components.SeccionFormulario
 import com.example.proyecto_evaluacion.components.SelectorDesplegable
+import com.example.proyecto_evaluacion.components.Tarjeta
+import com.example.proyecto_evaluacion.components.TipoMensaje
 import com.example.proyecto_evaluacion.data.Contacto
-import com.example.proyecto_evaluacion.ui.theme.colorAdvertencia
-import com.example.proyecto_evaluacion.ui.theme.colorExito
 import com.example.proyecto_evaluacion.validation.ContactoValidator
 import com.example.proyecto_evaluacion.viewmodel.ContactoViewModel
 
@@ -45,20 +63,19 @@ fun ContactoFormScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
-        Text(
-            text = "Usa solo datos ficticios en todos los campos.",
-            style = MaterialTheme.typography.bodySmall
+        BannerMensaje(
+            texto = "Usa solo datos ficticios en todos los campos.",
+            tipo = TipoMensaje.INFO
         )
 
         if (organizaciones.isEmpty()) {
-            Text(
-                text = "No hay organizaciones registradas. Primero registra una desde Inicio.",
-                color = colorAdvertencia(),
-                style = MaterialTheme.typography.bodyMedium
+            BannerMensaje(
+                texto = "No hay organizaciones registradas. Primero registra una desde Inicio.",
+                tipo = TipoMensaje.ADVERTENCIA
             )
         }
 
@@ -67,90 +84,97 @@ fun ContactoFormScreen(
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically()
         ) {
-            Text(
-                text = "Editando contacto",
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleMedium
+            BannerMensaje(texto = "Editando contacto", tipo = TipoMensaje.INFO)
+        }
+
+        SeccionFormulario(titulo = "Datos del contacto", icono = Icons.Default.Person) {
+            SelectorDesplegable(
+                label = "Organización",
+                seleccion = uiState.organizacionNombre,
+                opciones = organizaciones.map { it.nombre },
+                onSeleccionar = { indice ->
+                    val organizacion = organizaciones[indice]
+                    viewModel.seleccionarOrganizacion(organizacion.id, organizacion.nombre)
+                },
+                error = uiState.errorOrganizacion,
+                leadingIcon = Icons.Default.Business
+            )
+
+            CampoValidado(
+                label = "Nombre del contacto (ficticio)",
+                value = uiState.nombre,
+                onValueChange = { viewModel.cambiarNombre(it) },
+                error = uiState.errorNombre,
+                leadingIcon = Icons.Default.Person
+            )
+
+            CampoValidado(
+                label = "Cargo o función",
+                value = uiState.cargo,
+                onValueChange = { viewModel.cambiarCargo(it) },
+                error = uiState.errorCargo,
+                leadingIcon = Icons.Default.Badge
+            )
+
+            SelectorDesplegable(
+                label = "Área",
+                seleccion = uiState.area,
+                opciones = ContactoValidator.areasValidas,
+                onSeleccionar = { indice ->
+                    viewModel.cambiarArea(ContactoValidator.areasValidas[indice])
+                },
+                error = uiState.errorArea,
+                leadingIcon = Icons.Default.Groups
             )
         }
 
-        SelectorDesplegable(
-            label = "Organización",
-            seleccion = uiState.organizacionNombre,
-            opciones = organizaciones.map { it.nombre },
-            onSeleccionar = { indice ->
-                val organizacion = organizaciones[indice]
-                viewModel.seleccionarOrganizacion(organizacion.id, organizacion.nombre)
-            },
-            error = uiState.errorOrganizacion
-        )
+        SeccionFormulario(titulo = "Cómo contactarlo", icono = Icons.Default.Email) {
+            CampoValidado(
+                label = "Correo (ficticio)",
+                value = uiState.correo,
+                onValueChange = { viewModel.cambiarCorreo(it) },
+                error = uiState.errorCorreo,
+                keyboardType = KeyboardType.Email,
+                leadingIcon = Icons.Default.Email
+            )
 
-        CampoValidado(
-            label = "Nombre del contacto (ficticio)",
-            value = uiState.nombre,
-            onValueChange = { viewModel.cambiarNombre(it) },
-            error = uiState.errorNombre
-        )
+            CampoValidado(
+                label = "Teléfono (ficticio)",
+                value = uiState.telefono,
+                onValueChange = { viewModel.cambiarTelefono(it) },
+                error = uiState.errorTelefono,
+                keyboardType = KeyboardType.Phone,
+                leadingIcon = Icons.Default.Phone
+            )
 
-        CampoValidado(
-            label = "Cargo o función",
-            value = uiState.cargo,
-            onValueChange = { viewModel.cambiarCargo(it) },
-            error = uiState.errorCargo
-        )
+            SelectorDesplegable(
+                label = "Medio de contacto preferente",
+                seleccion = uiState.medio,
+                opciones = ContactoValidator.mediosValidos,
+                onSeleccionar = { indice ->
+                    viewModel.cambiarMedio(ContactoValidator.mediosValidos[indice])
+                },
+                error = uiState.errorMedio
+            )
+        }
 
-        SelectorDesplegable(
-            label = "Área",
-            seleccion = uiState.area,
-            opciones = ContactoValidator.areasValidas,
-            onSeleccionar = { indice ->
-                viewModel.cambiarArea(ContactoValidator.areasValidas[indice])
-            },
-            error = uiState.errorArea
-        )
-
-        CampoValidado(
-            label = "Correo (ficticio)",
-            value = uiState.correo,
-            onValueChange = { viewModel.cambiarCorreo(it) },
-            error = uiState.errorCorreo,
-            keyboardType = KeyboardType.Email
-        )
-
-        CampoValidado(
-            label = "Teléfono (ficticio)",
-            value = uiState.telefono,
-            onValueChange = { viewModel.cambiarTelefono(it) },
-            error = uiState.errorTelefono,
-            keyboardType = KeyboardType.Phone
-        )
-
-        SelectorDesplegable(
-            label = "Medio de contacto preferente",
-            seleccion = uiState.medio,
-            opciones = ContactoValidator.mediosValidos,
-            onSeleccionar = { indice ->
-                viewModel.cambiarMedio(ContactoValidator.mediosValidos[indice])
-            },
-            error = uiState.errorMedio
-        )
-
-        CampoValidado(
-            label = "Observaciones (opcional)",
-            value = uiState.observaciones,
-            onValueChange = { viewModel.cambiarObservaciones(it) },
-            error = uiState.errorObservaciones
-        )
+        SeccionFormulario(titulo = "Información adicional", icono = Icons.Default.Info) {
+            CampoValidado(
+                label = "Observaciones (opcional)",
+                value = uiState.observaciones,
+                onValueChange = { viewModel.cambiarObservaciones(it) },
+                error = uiState.errorObservaciones,
+                leadingIcon = Icons.Default.Description,
+                lineas = 3
+            )
+        }
 
         AnimatedVisibility(
             visible = uiState.mensajeExito != null,
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically()
         ) {
-            Text(
-                text = uiState.mensajeExito ?: "",
-                color = colorExito()
-            )
+            BannerMensaje(texto = uiState.mensajeExito ?: "", tipo = TipoMensaje.EXITO)
         }
 
         AnimatedVisibility(
@@ -158,76 +182,106 @@ fun ContactoFormScreen(
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically()
         ) {
-            Text(
-                text = uiState.errorOperacion ?: "",
-                color = MaterialTheme.colorScheme.error
-            )
+            BannerMensaje(texto = uiState.errorOperacion ?: "", tipo = TipoMensaje.ERROR)
         }
 
-        BotonAnimado(
-            texto = if (editando) "Actualizar contacto" else "Guardar contacto",
-            onClick = { viewModel.guardar() },
-            exito = uiState.guardadoExitoso,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        if (editando) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BotonAnimado(
-                texto = "Cancelar edición",
-                onClick = { viewModel.cancelarEdicion() },
-                contorno = true,
+                texto = if (editando) "Actualizar contacto" else "Guardar contacto",
+                onClick = { viewModel.guardar() },
+                exito = uiState.guardadoExitoso,
+                icono = Icons.Default.Save,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            if (editando) {
+                BotonAnimado(
+                    texto = "Cancelar edición",
+                    onClick = { viewModel.cancelarEdicion() },
+                    contorno = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
-        HorizontalDivider()
-
-        if (uiState.organizacionId == null) {
-            Text(
-                text = "Selecciona una organización para ver sus contactos.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-        } else {
-            Text(
-                text = "Contactos de ${uiState.organizacionNombre} (${contactos.size})",
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            if (contactos.isEmpty()) {
-                Text(
-                    text = "Esta organización aún no tiene contactos.",
-                    style = MaterialTheme.typography.bodyMedium
+        Tarjeta(espaciado = 14.dp) {
+            if (uiState.organizacionId == null) {
+                EncabezadoSeccion(
+                    titulo = "Contactos registrados",
+                    icono = Icons.Default.Groups,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                EstadoVacio(
+                    texto = "Selecciona una organización para ver sus contactos.",
+                    icono = Icons.Default.Business
                 )
             } else {
-                contactos.forEach { contacto ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = contacto.nombre,
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                            Text(
-                                text = "${contacto.cargo} · ${contacto.area}",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                text = "${contacto.correo} · ${contacto.telefono}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Text(
-                                text = "Prefiere: ${contacto.medioPreferente}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                EncabezadoSeccion(
+                    titulo = "Contactos de ${uiState.organizacionNombre}",
+                    icono = Icons.Default.Groups,
+                    color = MaterialTheme.colorScheme.secondary,
+                    cantidad = contactos.size
+                )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End
+                if (contactos.isEmpty()) {
+                    EstadoVacio(texto = "Esta organización aún no tiene contactos.")
+                } else {
+                    contactos.forEachIndexed { posicion, contacto ->
+                        if (posicion > 0) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            IconoBurbuja(
+                                icono = Icons.Default.Person,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                TextButton(onClick = { viewModel.editar(contacto) }) {
-                                    Text("Editar")
-                                }
-                                TextButton(onClick = { contactoAEliminar = contacto }) {
-                                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                                Text(
+                                    text = contacto.nombre,
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    text = "${contacto.cargo} · ${contacto.area}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                FilaIcono(icono = Icons.Default.Email, texto = contacto.correo)
+                                FilaIcono(icono = Icons.Default.Phone, texto = contacto.telefono)
+                                Text(
+                                    text = "Prefiere: ${contacto.medioPreferente}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    TextButton(onClick = { viewModel.editar(contacto) }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Edit,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Editar")
+                                    }
+                                    TextButton(onClick = { contactoAEliminar = contacto }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                                    }
                                 }
                             }
                         }
@@ -235,12 +289,15 @@ fun ContactoFormScreen(
                 }
             }
         }
+
+        Spacer(Modifier.height(8.dp))
     }
 
     // Confirmación antes de eliminar
     contactoAEliminar?.let { contacto ->
         AlertDialog(
             onDismissRequest = { contactoAEliminar = null },
+            shape = MaterialTheme.shapes.extraLarge,
             title = { Text("¿Eliminar contacto?") },
             text = { Text("Se eliminará a \"${contacto.nombre}\". Esta acción no se puede deshacer.") },
             confirmButton = {

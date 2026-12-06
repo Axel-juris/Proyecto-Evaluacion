@@ -47,3 +47,22 @@ val SobreFondoOscuro = Color(0xFFDDE4E3)
 val SuperficieVariantOscuro = Color(0xFF3F4948)
 val SobreSuperficieVariantOscuro = Color(0xFFBEC8C8)
 val BordeOscuro = Color(0xFF899392)
+
+// Superficies escalonadas y bordes suaves (tarjetas blancas sobre fondo turquesa muy claro)
+val SuperficieMasBajaClaro = Color(0xFFFFFFFF)
+val SuperficieBajaClaro = Color(0xFFF8FCFC)
+val SuperficieContenedorClaro = Color(0xFFEDF5F4)
+val SuperficieAltaClaro = Color(0xFFE6EFEE)
+val SuperficieMasAltaClaro = Color(0xFFDFE9E8)
+val BordeSuaveClaro = Color(0xFFD0DEDD)
+
+val SuperficieMasBajaOscuro = Color(0xFF090F0F)
+val SuperficieBajaOscuro = Color(0xFF141C1B)
+val SuperficieContenedorOscuro = Color(0xFF182120)
+val SuperficieAltaOscuro = Color(0xFF222B2A)
+val SuperficieMasAltaOscuro = Color(0xFF2D3635)
+val BordeSuaveOscuro = Color(0xFF3B4645)
+
+// Panel destacado de la pantalla de inicio
+val HeroClaro = Color(0xFF0A4B4C)
+val HeroOscuro = Color(0xFF0F3E3E)
