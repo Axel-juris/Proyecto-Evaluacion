@@ -9,7 +9,7 @@ Proyecto desarrollado para la **Evaluación Parcial 2** de la asignatura **DSY11
 | Nombre |
 |---|---|
 | [Nombre Apellido 1] Axel Juris
-| [Nombre Apellido 2] Cristobal Perez
+| [Nombre Apellido 2] Angel Vega
 
 - **Equipo N°:** 13
 - **Sección / Sede:** 010D
