@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
@@ -19,6 +20,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.proyecto_evaluacion.components.PantallaConBarra
 import com.example.proyecto_evaluacion.data.SessionManager
+import com.example.proyecto_evaluacion.data.remote.RetrofitClient
 import com.example.proyecto_evaluacion.screens.ContactoFormScreen
 import com.example.proyecto_evaluacion.screens.DetalleOportunidadScreen
 import com.example.proyecto_evaluacion.screens.InicioScreen
@@ -27,6 +29,11 @@ import com.example.proyecto_evaluacion.screens.LoginScreen
 import com.example.proyecto_evaluacion.screens.OportunidadFormScreen
 import com.example.proyecto_evaluacion.screens.OrganizacionFormScreen
 import com.example.proyecto_evaluacion.screens.PanelSupervisorScreen
+import com.example.proyecto_evaluacion.screens.PerfilScreen
+import com.example.proyecto_evaluacion.screens.RecuperarPasswordScreen
+import com.example.proyecto_evaluacion.screens.RegistroScreen
+
+private val RUTAS_PUBLICAS = setOf("login", "registro", "recuperar")
 
 @Composable
 fun Navegacion() {
@@ -35,10 +42,14 @@ fun Navegacion() {
     val usuario by SessionManager.usuarioActual.collectAsStateWithLifecycle()
     val rutaActual = navController.currentBackStackEntryAsState().value?.destination?.route
 
-    // Control de sesión: si no hay usuario activo (por ejemplo, el sistema cerró la app en
-    // segundo plano y la restauró en una pantalla interna), se vuelve al inicio de sesión
+    // Si había sesión guardada en SharedPreferences, entra directo a "inicio"
+    val destinoInicial = remember {
+        if (SessionManager.usuarioActual.value != null) "inicio" else "login"
+    }
+
+    // Control de sesión: solo redirige a login si intenta entrar a una pantalla privada sin sesión
     LaunchedEffect(usuario, rutaActual) {
-        if (usuario == null && rutaActual != null && rutaActual != "login") {
+        if (usuario == null && rutaActual != null && rutaActual !in RUTAS_PUBLICAS) {
             navController.navigate("login") {
                 popUpTo(navController.graph.id) { inclusive = true }
             }
@@ -47,16 +58,13 @@ fun Navegacion() {
 
     NavHost(
         navController = navController,
-        startDestination = "login",
-        // Transiciones globales: la pantalla nueva entra desde la derecha y la anterior
-        // se desplaza un poco hacia la izquierda; al volver ocurre lo contrario.
+        startDestination = destinoInicial,
         enterTransition = { slideInHorizontally(tween(350)) { it / 3 } + fadeIn(tween(350)) },
         exitTransition = { slideOutHorizontally(tween(350)) { -it / 6 } + fadeOut(tween(250)) },
         popEnterTransition = { slideInHorizontally(tween(350)) { -it / 6 } + fadeIn(tween(350)) },
         popExitTransition = { slideOutHorizontally(tween(350)) { it / 3 } + fadeOut(tween(250)) }
     ) {
 
-        // El inicio de sesión usa solo fundido, porque no es una pantalla "de la pila"
         composable(
             route = "login",
             enterTransition = { fadeIn(tween(400)) },
@@ -69,8 +77,41 @@ fun Navegacion() {
                     navController.navigate("inicio") {
                         popUpTo("login") { inclusive = true }
                     }
-                }
+                },
+                onIrARegistro = { navController.navigate("registro") },
+                onIrARecuperar = { navController.navigate("recuperar") }
             )
+        }
+
+        composable("registro") {
+            PantallaConBarra(
+                titulo = "Crear cuenta",
+                onVolver = { navController.popBackStack() }
+            ) { innerPadding ->
+                RegistroScreen(
+                    usuariosApi = RetrofitClient.usuariosApi,
+                    onRegistroExitoso = {
+                        navController.navigate("inicio") {
+                            popUpTo("login") { inclusive = true }
+                        }
+                    },
+                    onVolverLogin = { navController.popBackStack() },
+                    modifier = Modifier.padding(innerPadding)
+                )
+            }
+        }
+
+        composable("recuperar") {
+            PantallaConBarra(
+                titulo = "Recuperar contraseña",
+                onVolver = { navController.popBackStack() }
+            ) { innerPadding ->
+                RecuperarPasswordScreen(
+                    usuariosApi = RetrofitClient.usuariosApi,
+                    onVolverLogin = { navController.popBackStack() },
+                    modifier = Modifier.padding(innerPadding)
+                )
+            }
         }
 
         composable("inicio") {
@@ -80,6 +121,7 @@ fun Navegacion() {
                 onIrAOrganizacion = { navController.navigate("organizacion") },
                 onIrAContacto = { navController.navigate("contacto") },
                 onIrAPanel = { navController.navigate("panel") },
+                onIrAPerfil = { navController.navigate("perfil") },
                 onAbrirDetalle = { id -> navController.navigate("detalle/$id") },
                 onCerrarSesion = {
                     SessionManager.cerrarSesion()
@@ -88,6 +130,18 @@ fun Navegacion() {
                     }
                 }
             )
+        }
+
+        composable("perfil") {
+            PantallaConBarra(
+                titulo = "Mi perfil",
+                onVolver = { navController.popBackStack() }
+            ) { innerPadding ->
+                PerfilScreen(
+                    usuariosApi = RetrofitClient.usuariosApi,
+                    modifier = Modifier.padding(innerPadding)
+                )
+            }
         }
 
         composable("lista") {
@@ -105,7 +159,7 @@ fun Navegacion() {
 
         composable("panel") {
             PantallaConBarra(
-                titulo = "Panel del supervisor",
+                titulo = "Panel de gestión",
                 onVolver = { navController.popBackStack() }
             ) { innerPadding ->
                 PanelSupervisorScreen(

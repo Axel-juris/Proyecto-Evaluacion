@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Warning
@@ -45,6 +46,8 @@ import com.example.proyecto_evaluacion.components.PantallaConBarra
 import com.example.proyecto_evaluacion.components.Tarjeta
 import com.example.proyecto_evaluacion.components.TipoMensaje
 import com.example.proyecto_evaluacion.components.contadorAnimado
+import com.example.proyecto_evaluacion.data.CrmRepository
+import com.example.proyecto_evaluacion.data.RolesUsuario
 import com.example.proyecto_evaluacion.data.SessionManager
 import com.example.proyecto_evaluacion.fechas.FeriadosHelper
 import com.example.proyecto_evaluacion.ui.theme.ColorSobreHero
@@ -66,6 +69,7 @@ fun InicioScreen(
     onIrAOrganizacion: () -> Unit,
     onIrAContacto: () -> Unit,
     onIrAPanel: () -> Unit,
+    onIrAPerfil: () -> Unit,
     onAbrirDetalle: (Int) -> Unit,
     onCerrarSesion: () -> Unit,
     viewModel: DashboardViewModel = viewModel()
@@ -73,11 +77,22 @@ fun InicioScreen(
     val usuario by SessionManager.usuarioActual.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val feriados by viewModel.feriados.collectAsStateWithLifecycle()
-    val esSupervisor = usuario?.rol == "SUPERVISOR"
+    val usandoDatosLocales by CrmRepository.instancia.usandoDatosLocales.collectAsStateWithLifecycle()
+
+    val rol = usuario?.rol
+    val puedeVerPanel = RolesUsuario.puedeVerPanelSupervisor(rol)
+    val puedeCrear = RolesUsuario.puedeEditarYCrear(rol)
+    val esSoloLectura = RolesUsuario.esSoloLectura(rol)
 
     PantallaConBarra(
         titulo = "Radar de Eventos",
         acciones = {
+            IconButton(onClick = onIrAPerfil) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = "Mi perfil"
+                )
+            }
             IconButton(onClick = onCerrarSesion) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Logout,
@@ -98,7 +113,8 @@ fun InicioScreen(
             AparecerEscalonado(indice = 0) {
                 PanelBienvenida(
                     nombre = usuario?.nombre ?: "invitado",
-                    esSupervisor = esSupervisor,
+                    rol = rol,
+                    puedeVerPanel = puedeVerPanel,
                     cargando = uiState.cargando,
                     activas = uiState.totalActivas,
                     atrasadas = uiState.atrasadas.size,
@@ -107,45 +123,77 @@ fun InicioScreen(
                 )
             }
 
+            if (usandoDatosLocales) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Modo sin conexión: mostrando datos desde el almacenamiento local (caché JSON).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+
             AparecerEscalonado(indice = 1) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     BotonAnimado(
-                        texto = if (esSupervisor) "Ver todas las oportunidades" else "Mis oportunidades",
+                        texto = if (puedeVerPanel || esSoloLectura) "Ver todas las oportunidades" else "Mis oportunidades",
                         onClick = onIrALista,
                         icono = Icons.AutoMirrored.Filled.List,
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Text(
-                        text = "Crear nuevo",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        AccionRapida(
-                            icono = Icons.Default.Event,
-                            texto = "Oportunidad",
-                            descripcion = "Nueva oportunidad",
-                            onClick = onIrAOportunidad,
-                            modifier = Modifier.weight(1f)
+                    if (puedeCrear) {
+                        Text(
+                            text = "Crear nuevo",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        AccionRapida(
-                            icono = Icons.Default.Business,
-                            texto = "Organización",
-                            descripcion = "Nueva organización",
-                            onClick = onIrAOrganizacion,
-                            modifier = Modifier.weight(1f)
-                        )
-                        AccionRapida(
-                            icono = Icons.Default.PersonAdd,
-                            texto = "Contacto",
-                            descripcion = "Nuevo contacto",
-                            onClick = onIrAContacto,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            AccionRapida(
+                                icono = Icons.Default.Event,
+                                texto = "Oportunidad",
+                                descripcion = "Nueva oportunidad",
+                                onClick = onIrAOportunidad,
+                                modifier = Modifier.weight(1f)
+                            )
+                            AccionRapida(
+                                icono = Icons.Default.Business,
+                                texto = "Organización",
+                                descripcion = "Nueva organización",
+                                onClick = onIrAOrganizacion,
+                                modifier = Modifier.weight(1f)
+                            )
+                            AccionRapida(
+                                icono = Icons.Default.PersonAdd,
+                                texto = "Contacto",
+                                descripcion = "Nuevo contacto",
+                                onClick = onIrAContacto,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    } else {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "Modo Auditor (solo lectura): puedes consultar oportunidades y tu perfil, pero no crear ni modificar registros.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
                     }
 
-                    if (esSupervisor) {
+                    if (puedeVerPanel) {
                         Tarjeta(
                             onClick = onIrAPanel,
                             padding = 14.dp
@@ -161,7 +209,7 @@ fun InicioScreen(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Panel del supervisor",
+                                        text = if (rol == RolesUsuario.ADMINISTRADOR) "Panel de administración" else "Panel del supervisor",
                                         style = MaterialTheme.typography.titleSmall
                                     )
                                     Text(
@@ -176,6 +224,38 @@ fun InicioScreen(
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                        }
+                    }
+
+                    Tarjeta(
+                        onClick = onIrAPerfil,
+                        padding = 14.dp
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            IconoBurbuja(
+                                icono = Icons.Default.Person,
+                                color = MaterialTheme.colorScheme.primary,
+                                tamano = 40.dp
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Mi perfil y almacenamiento",
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    text = "Editar datos personales y revisar caché local",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
@@ -238,11 +318,20 @@ fun InicioScreen(
     }
 }
 
+private fun etiquetaRol(rol: String?): String = when (rol?.uppercase()) {
+    RolesUsuario.SUPERVISOR -> "Supervisor Comercial"
+    RolesUsuario.EJECUTIVO -> "Ejecutivo Comercial"
+    RolesUsuario.ADMINISTRADOR -> "Administrador del Sistema"
+    RolesUsuario.AUDITOR -> "Auditor (Solo lectura)"
+    else -> rol ?: "Usuario"
+}
+
 /** Panel destacado: saludo, rol y las tres cifras que más importan del día. */
 @Composable
 private fun PanelBienvenida(
     nombre: String,
-    esSupervisor: Boolean,
+    rol: String?,
+    puedeVerPanel: Boolean,
     cargando: Boolean,
     activas: Int,
     atrasadas: Int,
@@ -287,7 +376,7 @@ private fun PanelBienvenida(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (esSupervisor) "Supervisor Comercial" else "Ejecutivo Comercial",
+                        text = etiquetaRol(rol),
                         style = MaterialTheme.typography.bodyMedium,
                         color = sobreHero.copy(alpha = 0.75f)
                     )
@@ -324,7 +413,7 @@ private fun PanelBienvenida(
                     }
                 }
 
-                if (esSupervisor) {
+                if (puedeVerPanel) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -495,7 +584,6 @@ private fun FilaItem(item: ItemDashboard, onAbrir: (Int) -> Unit) {
 
 @Composable
 private fun SeccionFeriados(estado: FeriadosUiState) {
-    // Copia local: así Kotlin puede confirmar que no es nula dentro del when
     val error = estado.error
 
     AparecerEscalonado(indice = 6) {

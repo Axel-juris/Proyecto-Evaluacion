@@ -28,16 +28,16 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlin.math.roundToInt
 import com.example.proyecto_evaluacion.components.AparecerEscalonado
 import com.example.proyecto_evaluacion.components.BannerMensaje
 import com.example.proyecto_evaluacion.components.BotonAnimado
 import com.example.proyecto_evaluacion.components.CampoValidado
 import com.example.proyecto_evaluacion.components.Tarjeta
 import com.example.proyecto_evaluacion.components.TipoMensaje
+import com.example.proyecto_evaluacion.data.SessionManager
 import com.example.proyecto_evaluacion.viewmodel.LoginViewModel
+import kotlin.math.roundToInt
 
-// Cuentas de prueba que ya mostraba la pantalla; ahora se pueden tocar para rellenar el formulario
 private val CUENTAS_PRUEBA = listOf(
     "Supervisor" to "supervisor@duoc.cl",
     "Ana" to "ana@duoc.cl",
@@ -50,9 +50,19 @@ private const val CLAVE_PRUEBA = "clave123"
 fun LoginScreen(
     modifier: Modifier = Modifier,
     onLoginExitoso: () -> Unit = {},
+    onIrARegistro: () -> Unit = {},
+    onIrARecuperar: () -> Unit = {},
     viewModel: LoginViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Recupera del almacenamiento local (SharedPreferences) el último correo usado
+    LaunchedEffect(Unit) {
+        val ultimoCorreo = SessionManager.obtenerUltimoCorreo()
+        if (uiState.correo.isBlank() && ultimoCorreo.isNotBlank()) {
+            viewModel.cambiarCorreo(ultimoCorreo)
+        }
+    }
 
     // Sacudida horizontal de los campos cuando las credenciales son incorrectas
     val desplazamiento = remember { Animatable(0f) }
@@ -152,6 +162,20 @@ fun LoginScreen(
                     cargando = uiState.cargando,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                TextButton(
+                    onClick = onIrARecuperar,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text("¿Olvidaste tu contraseña?")
+                }
+
+                OutlinedButton(
+                    onClick = onIrARegistro,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Crear nueva cuenta")
+                }
             }
         }
 

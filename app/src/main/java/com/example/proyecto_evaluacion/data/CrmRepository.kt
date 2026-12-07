@@ -1,9 +1,14 @@
 package com.example.proyecto_evaluacion.data
 
+import com.example.proyecto_evaluacion.data.local.AlmacenamientoLocal
+import com.example.proyecto_evaluacion.data.remote.ActualizarPerfilRequest
 import com.example.proyecto_evaluacion.data.remote.AsignacionRequest
 import com.example.proyecto_evaluacion.data.remote.EstadoRequest
 import com.example.proyecto_evaluacion.data.remote.LoginRequest
+import com.example.proyecto_evaluacion.data.remote.MensajeResponse
 import com.example.proyecto_evaluacion.data.remote.OportunidadesApi
+import com.example.proyecto_evaluacion.data.remote.RecuperarPasswordRequest
+import com.example.proyecto_evaluacion.data.remote.RegistroRequest
 import com.example.proyecto_evaluacion.data.remote.RetrofitClient
 import com.example.proyecto_evaluacion.data.remote.UsuariosApi
 import kotlinx.coroutines.CancellationException
@@ -17,37 +22,58 @@ import retrofit2.HttpException
 import retrofit2.Response
 
 /**
- * Único punto de acceso a los datos: habla con los microservicios por Retrofit.
- *
- * Mantiene la misma interfaz que tenía con Room (funciones que devuelven Flow), así las
- * pantallas se actualizan solas: cada vez que se guarda, edita o elimina algo se llama a
- * [refrescar] y todas las listas observadas se vuelven a pedir al servidor.
+ * Único punto de acceso a los datos:
+ * - Almacenamiento EXTERNO: microservicios REST (ms-usuarios y ms-oportunidades) vía Retrofit.
+ * - Almacenamiento LOCAL: sesión/preferencias en SharedPreferences y caché offline en archivo JSON.
  */
 class CrmRepository(
     private val usuariosApi: UsuariosApi = RetrofitClient.usuariosApi,
     private val oportunidadesApi: OportunidadesApi = RetrofitClient.oportunidadesApi
 ) {
 
-    // Cada cambio de este contador hace que los Flow vuelvan a consultar el servidor
+    private var almacenamientoLocal: AlmacenamientoLocal? = null
+
+    fun configurarAlmacenamientoLocal(local: AlmacenamientoLocal) {
+        almacenamientoLocal = local
+    }
+
     private val version = MutableStateFlow(0)
 
     private val _errorConexion = MutableStateFlow<String?>(null)
-
-    /** Mensaje del último error al cargar datos, o null si todo funciona. */
     val errorConexion: StateFlow<String?> = _errorConexion.asStateFlow()
+
+    private val _usandoDatosLocales = MutableStateFlow(false)
+    val usandoDatosLocales: StateFlow<Boolean> = _usandoDatosLocales.asStateFlow()
 
     fun refrescar() {
         version.update { it + 1 }
     }
 
-    // === Usuarios ===
+    // === Usuarios (Almacenamiento Externo: ms-usuarios) ===
 
-    /** Devuelve el usuario, o null si las credenciales son incorrectas. */
     suspend fun login(correo: String, pass: String): Usuario? {
         return try {
             ejecutar { usuariosApi.login(LoginRequest(correo, pass)) }
         } catch (e: ErrorAplicacion) {
             if (e.codigoHttp == 401) null else throw e
+        }
+    }
+
+    suspend fun registrarUsuario(nombre: String, correo: String, password: String, rol: String): Usuario {
+        return ejecutar {
+            usuariosApi.registrar(RegistroRequest(nombre, correo, password, rol))
+        }
+    }
+
+    suspend fun recuperarPassword(correo: String, nuevaPassword: String): MensajeResponse {
+        return ejecutar {
+            usuariosApi.recuperarPassword(RecuperarPasswordRequest(correo, nuevaPassword))
+        }
+    }
+
+    suspend fun actualizarPerfil(id: Int, nombre: String, correo: String, password: String?): Usuario {
+        return ejecutar {
+            usuariosApi.actualizarPerfil(id, ActualizarPerfilRequest(nombre, correo, password))
         }
     }
 
@@ -102,22 +128,21 @@ class CrmRepository(
         refrescar()
     }
 
-    // === Oportunidades ===
+    // === Oportunidades (Externo con respaldo en Caché Local) ===
 
     fun getTodasOportunidades(): Flow<List<Oportunidad>> =
-        observar(emptyList()) {
+        observarConCacheLocal {
             oportunidadesApi.obtenerOportunidades().sortedByDescending { it.id }
         }
 
     fun getOportunidadesPorEjecutivo(ejecutivoId: Int): Flow<List<Oportunidad>> =
-        observar(emptyList()) {
+        observarConCacheLocal {
             oportunidadesApi.obtenerOportunidades(ejecutivoId).sortedByDescending { it.id }
         }
 
     fun observarOportunidad(id: Int): Flow<Oportunidad?> =
         observar<Oportunidad?>(null) { getOportunidadPorId(id) }
 
-    /** Devuelve la oportunidad, o null si no existe (404). */
     suspend fun getOportunidadPorId(id: Int): Oportunidad? {
         return try {
             ejecutar { oportunidadesApi.obtenerOportunidad(id) }
@@ -183,11 +208,31 @@ class CrmRepository(
 
     // === Utilidades internas ===
 
-    /**
-     * Flow que consulta al servidor al empezar y cada vez que se llama a [refrescar].
-     * Si la consulta falla no se cae la app: se conserva el último dato bueno y se
-     * publica el mensaje en [errorConexion].
-     */
+    private fun observarConCacheLocal(
+        cargarRemoto: suspend () -> List<Oportunidad>
+    ): Flow<List<Oportunidad>> {
+        var ultimo = almacenamientoLocal?.leerCacheOportunidades() ?: emptyList()
+        return version.map {
+            try {
+                val resultado = ejecutar(cargarRemoto)
+                _errorConexion.value = null
+                _usandoDatosLocales.value = false
+                ultimo = resultado
+                almacenamientoLocal?.guardarCacheOportunidades(resultado)
+                resultado
+            } catch (e: ErrorAplicacion) {
+                _errorConexion.value = e.message
+                val locales = almacenamientoLocal?.leerCacheOportunidades() ?: emptyList()
+                if (locales.isNotEmpty()) {
+                    _usandoDatosLocales.value = true
+                    locales
+                } else {
+                    ultimo
+                }
+            }
+        }
+    }
+
     private fun <T> observar(inicial: T, cargar: suspend () -> T): Flow<T> {
         var ultimo = inicial
         return version.map {
@@ -203,7 +248,6 @@ class CrmRepository(
         }
     }
 
-    // Retrofit entrega Response<Void> aunque el servidor haya respondido 400, 404 o 500
     private fun comprobarRespuesta(respuesta: Response<Void>) {
         if (!respuesta.isSuccessful) {
             throw HttpException(respuesta)
@@ -221,7 +265,6 @@ class CrmRepository(
     }
 
     companion object {
-        /** Instancia compartida por todos los ViewModels. */
         val instancia: CrmRepository by lazy { CrmRepository() }
     }
 }
